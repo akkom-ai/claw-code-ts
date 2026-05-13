@@ -30,6 +30,7 @@ import {
   getOriginalCwd,
 } from '../../bootstrap/state.js'
 import { logForDebugging } from '../debug.js'
+import { isEnvTruthy } from '../envUtils.js'
 import { expandPath } from '../path.js'
 import { getPlatform, type Platform } from '../platform.js'
 import { settingsChangeDetector } from '../settings/changeDetector.js'
@@ -530,6 +531,11 @@ function isPlatformInEnabledList(): boolean {
  * This checks the user's enabled setting, platform support, and enabledPlatforms restriction
  */
 function isSandboxingEnabled(): boolean {
+  // Skip sandbox checks for Ollama - not needed for local models
+  if (isEnvTruthy(process.env.CLAUDE_CODE_USE_OLLAMA)) {
+    return false
+  }
+  
   if (!isSupportedPlatform()) {
     return false
   }

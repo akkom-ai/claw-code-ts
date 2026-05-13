@@ -102,54 +102,25 @@ export async function getAnthropicClient({
   fetchOverride?: ClientOptions['fetch']
   source?: string
 }): Promise<Anthropic> {
-  // biome-ignore lint/suspicious/noConsole: debug logging for client creation
-  console.error('[Client] getAnthropicClient called')
-  // biome-ignore lint/suspicious/noConsole: debug logging for environment
-  console.error('[Client] CLAUDE_CODE_USE_OLLAMA:', process.env.CLAUDE_CODE_USE_OLLAMA)
-  
   const containerId = process.env.CLAUDE_CODE_CONTAINER_ID
   const remoteSessionId = process.env.CLAUDE_CODE_REMOTE_SESSION_ID
   const clientApp = process.env.CLAUDE_AGENT_SDK_CLIENT_APP
+  
   // Early return for Ollama - skip all authentication and header setup
   if (isEnvTruthy(process.env.CLAUDE_CODE_USE_OLLAMA)) {
-    try {
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama client creation
-      console.error('[Client] Creating Ollama client (bypassing auth)')
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama configuration
-      console.error('[Client] Ollama config:', {
-        baseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
-        model: process.env.OLLAMA_MODEL || 'qwen2.5-coder:14b',
-      })
-      
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama import
-      console.error('[Client] Importing AnthropicOllama...')
-      const { AnthropicOllama } = await import('src/utils/model/ollama.js')
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama import
-      console.error('[Client] Import successful')
-      
-      const ollamaArgs = {
-        baseUrl: process.env.OLLAMA_BASE_URL,
-        defaultModel: process.env.OLLAMA_MODEL,
-        defaultHeaders: {
-          'Content-Type': 'application/json',
-          'User-Agent': getUserAgent(),
-        },
-        timeout: parseInt(process.env.API_TIMEOUT_MS || String(600 * 1000), 10),
-      }
-      
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama instantiation
-      console.error('[Client] Instantiating Ollama client...')
-      const client = new AnthropicOllama(ollamaArgs) as unknown as Anthropic
-      
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama client creation
-      console.error('[Client] Ollama client created successfully')
-      
-      return client
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: debug logging for errors
-      console.error('[Client] ERROR creating Ollama client:', error)
-      throw error
+    const { AnthropicOllama } = await import('src/utils/model/ollama.js')
+    
+    const ollamaArgs = {
+      baseUrl: process.env.OLLAMA_BASE_URL,
+      defaultModel: process.env.OLLAMA_MODEL,
+      defaultHeaders: {
+        'Content-Type': 'application/json',
+        'User-Agent': getUserAgent(),
+      },
+      timeout: parseInt(process.env.API_TIMEOUT_MS || String(600 * 1000), 10),
     }
+    
+    return new AnthropicOllama(ollamaArgs) as unknown as Anthropic
   }
 
   const customHeaders = getCustomHeaders()

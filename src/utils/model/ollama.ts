@@ -77,10 +77,10 @@ export class AnthropicOllama {
   get beta() {
     return {
       messages: {
-        create: async (
+        create: (
           params: MessageCreateParamsBase & { stream?: boolean },
           options?: { signal?: AbortSignal; headers?: Record<string, string> },
-        ) => {
+        ): any => {
           if (params.stream) {
             return this.createStream(params, options)
           }
@@ -96,11 +96,6 @@ export class AnthropicOllama {
   ): Promise<Anthropic.Message> {
     const ollamaRequest = this.convertToOllamaRequest(params, false)
     const requestHeaders = { ...this.defaultHeaders, ...options?.headers }
-
-    // biome-ignore lint/suspicious/noConsole: debug logging for Ollama requests
-    console.error('[Ollama] Sending non-streaming request to:', `${this.baseUrl}/api/chat`)
-    // biome-ignore lint/suspicious/noConsole: debug logging for Ollama requests
-    console.error('[Ollama] Model:', ollamaRequest.model)
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), this.timeout)
@@ -135,34 +130,26 @@ export class AnthropicOllama {
     }
   }
 
-  private async createStream(
+  private createStream(
     params: MessageCreateParamsBase,
     options?: { signal?: AbortSignal; headers?: Record<string, string> },
   ) {
     const ollamaRequest = this.convertToOllamaRequest(params, true)
     const requestHeaders = { ...this.defaultHeaders, ...options?.headers }
 
-    // biome-ignore lint/suspicious/noConsole: debug logging for Ollama requests
-    console.error('[Ollama] Sending streaming request to:', `${this.baseUrl}/api/chat`)
-    // biome-ignore lint/suspicious/noConsole: debug logging for Ollama requests
-    console.error('[Ollama] Model:', ollamaRequest.model)
-
-    const response = await fetch(`${this.baseUrl}/api/chat`, {
+    // Start fetch but don't await - return stream immediately
+    const responsePromise = fetch(`${this.baseUrl}/api/chat`, {
       method: 'POST',
       headers: requestHeaders,
       body: JSON.stringify(ollamaRequest),
       signal: options?.signal,
+    }).then(async (response) => {
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(`Ollama API error: ${response.status} ${response.statusText}`)
+      }
+      return response
     })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      // biome-ignore lint/suspicious/noConsole: debug logging for Ollama errors
-      console.error('[Ollama] API error:', response.status, errorText)
-      throw new Error(`Ollama API error: ${response.status} ${response.statusText}`)
-    }
-    
-    // biome-ignore lint/suspicious/noConsole: debug logging for Ollama responses
-    console.error('[Ollama] Received response, starting stream...')
 
     // Create async generator that mimics Anthropic's stream
     const self = this
@@ -171,6 +158,7 @@ export class AnthropicOllama {
     
     const stream = {
       async *[Symbol.asyncIterator]() {
+        const response = await responsePromise
         if (!response.body) {
           throw new Error('No response body')
         }
@@ -269,7 +257,6 @@ export class AnthropicOllama {
                 }
               } catch (parseError) {
                 // Skip malformed JSON lines
-                console.error('Failed to parse Ollama stream chunk:', parseError)
               }
             }
           }
@@ -279,6 +266,7 @@ export class AnthropicOllama {
       },
       
       async withResponse() {
+        const response = await responsePromise
         return {
           data: this as any,
           request_id: messageId,
