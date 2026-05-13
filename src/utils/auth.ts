@@ -469,6 +469,10 @@ export function getApiKeyHelperElapsedMs(): number {
 export async function getApiKeyFromApiKeyHelper(
   isNonInteractiveSession: boolean,
 ): Promise<string | null> {
+  // Skip API key helper for Ollama - no auth needed
+  if (isEnvTruthy(process.env.CLAUDE_CODE_USE_OLLAMA)) {
+    return null
+  }
   if (!getConfiguredApiKeyHelper()) return null
   const ttl = calculateApiKeyHelperTTL()
   if (_apiKeyHelperCache) {

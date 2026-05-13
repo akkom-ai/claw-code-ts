@@ -58,6 +58,40 @@ bun run start -- -p "Hello Claude"
 |----------|-------------|
 | `ANTHROPIC_API_KEY` | Your Anthropic API key (required to use Claude) |
 | `FEATURE_FLAGS` | Comma-separated list of feature flags to enable (e.g., `KAIROS,VOICE_MODE`) |
+| `CLAUDE_CODE_USE_OLLAMA` | Set to `true` to use Ollama for local model execution |
+| `OLLAMA_BASE_URL` | Ollama server URL (default: `http://localhost:11434`) |
+| `OLLAMA_MODEL` | Ollama model to use (e.g., `llama3.2`, `qwen2.5-coder`, `codellama`) |
+
+### Using Ollama for Local Models
+
+You can now run Claude Code with local models via [Ollama](https://ollama.ai):
+
+```bash
+# 1. Install and start Ollama
+curl -fsSL https://ollama.ai/install.sh | sh
+ollama serve
+
+# 2. Pull a model (in another terminal)
+ollama pull qwen2.5-coder:14b  # Default - good for coding tasks
+# or
+ollama pull llama3.2:latest    # Smaller, faster model
+
+# 3. Configure environment and run
+export CLAUDE_CODE_USE_OLLAMA=true
+export OLLAMA_MODEL=qwen2.5-coder:14b
+export OLLAMA_BASE_URL=http://localhost:11434
+
+bun run start
+```
+
+**Recommended Ollama Models for Coding:**
+- `qwen2.5-coder:14b` - Default choice, excellent for code generation (14B parameters, ~10GB RAM)
+- `qwen2.5-coder:32b` - More powerful version (32B parameters, ~20GB RAM)
+- `codellama:latest` - Meta's CodeLlama (34B parameters)
+- `llama3.2:latest` - Fast general-purpose model (3B parameters)
+- `deepseek-coder:latest` - Strong at code understanding
+
+**Note:** Local models won't match Claude's capabilities, but Ollama provides a free, private alternative for basic coding tasks.
 
 ### Notes
 
