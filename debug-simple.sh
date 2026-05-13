@@ -16,9 +16,10 @@ echo "================================================"
 echo ""
 
 # Capture both stdout and stderr
-bun run start
-#  -- -p "hi" 2>&1
+bun run start -- -p "hi" 2>&1
 
-# echo ""
-# echo "================================================"
-# echo "Exit code: $?"
+# One-shot mode
+bun run start -- -p "write a hello world function in typscript" 2>&1
+
+# Interactive mode (NEW - now works!)
+# bun run start

@@ -328,14 +328,20 @@ export class AnthropicOllama {
     // Ollama models are typically: llama3.2, codellama, qwen2.5-coder, etc.
     const modelName = this.mapModelName(params.model)
 
+    // Build options object - Ollama uses num_predict instead of max_tokens
+    const options: Record<string, unknown> = {}
+    if (params.temperature !== undefined) {
+      options.temperature = params.temperature
+    }
+    if (params.max_tokens !== undefined) {
+      options.num_predict = params.max_tokens
+    }
+
     return {
       model: modelName,
       messages,
       stream,
-      options: {
-        temperature: params.temperature,
-        max_tokens: params.max_tokens,
-      },
+      ...(Object.keys(options).length > 0 && { options }),
     }
   }
 

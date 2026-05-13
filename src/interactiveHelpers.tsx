@@ -110,16 +110,22 @@ export async function showSetupScreens(root: Root, permissionMode: PermissionMod
   let onboardingShown = false;
   if (!config.theme || !config.hasCompletedOnboarding // always show onboarding at least once
   ) {
-    onboardingShown = true;
-    const {
-      Onboarding
-    } = await import('./components/Onboarding.js');
-    await showSetupDialog(root, done => <Onboarding onDone={() => {
+    if (isEnvTruthy(process.env.CLAUDE_CODE_USE_OLLAMA)) {
+      console.error('[DEBUG] showSetupScreens: Skipping onboarding for Ollama');
       completeOnboarding();
-      void done();
-    }} />, {
-      onChangeAppState
-    });
+      onboardingShown = false;
+    } else {
+      onboardingShown = true;
+      const {
+        Onboarding
+      } = await import('./components/Onboarding.js');
+      await showSetupDialog(root, done => <Onboarding onDone={() => {
+        completeOnboarding();
+        void done();
+      }} />, {
+        onChangeAppState
+      });
+    }
   }
 
   // Always show the trust dialog in interactive sessions, regardless of permission mode.
